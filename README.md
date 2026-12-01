@@ -7,7 +7,7 @@ deckwatch's plugin runtime as a library. deckwatch runs plugins: WebAssembly mod
 
 It doesn't mock deckwatch: [`src/runtime.rs`](src/runtime.rs), [`src/events.rs`](src/events.rs), [`src/text.rs`](src/text.rs) and [`src/fixture.rs`](src/fixture.rs) are deckwatch v0.7.0's `src/plugins.rs` call path, `src/plugin_events.rs`, `src/redact.rs` and `src/log_sanitize.rs`, and `src/plugin_fixture.rs`, with what deckwatch read from its process (environment, files, clock, version, encryption key, tracing span) passed in instead. [What it leaves out](#what-the-harness-leaves-out) is the rest of deckwatch: fetching, Kubernetes, status and telemetry.
 
-**Status:** 0.1.0, unreleased. Pin it by tag once released; it isn't on crates.io.
+**Status:** 0.1.0 ([release notes](https://github.com/alexconrey/deckwatch-plugin-harness/releases/tag/v0.1.0)). Pin it by tag; it isn't on crates.io.
 
 ## Contents
 
@@ -15,7 +15,6 @@ It doesn't mock deckwatch: [`src/runtime.rs`](src/runtime.rs), [`src/events.rs`]
 - [API](#api)
 - [What deckwatch does with a plugin](#what-deckwatch-does-with-a-plugin)
 - [What the harness leaves out](#what-the-harness-leaves-out)
-- [Known differences from deckwatch v0.7.0](#known-differences-from-deckwatch-v070)
 - [Using it from a host](#using-it-from-a-host)
 - [Development](#development)
 - [License](#license)
@@ -32,7 +31,7 @@ deckwatch-plugin-harness = { git = "https://github.com/alexconrey/deckwatch-plug
 - **Only as a dev-dependency.** The harness embeds wasmtime, so it adds about 300 crates to your `Cargo.lock` and to test build times. None of it reaches your plugin's `.wasm`.
 - **Tests run on the host**, not in wasm32. If your `.cargo/config.toml` makes `wasm32-unknown-unknown` the default target, as plugins usually do, run `cargo test --target <your host triple>`; `cargo test` alone fails to build the harness.
 - **Rust 1.96 or newer**, the harness's `rust-version` (wasmtime's).
-- **The SDK:** the harness reads plugin output with deckwatch-plugin-sdk v0.10.0 and re-exports it as `deckwatch_plugin_harness::deckwatch_plugin_sdk`. If your plugin pins the same tag, its `deckwatch_plugin_sdk` is the same crate. If it pins another, build test inputs from the re-export: your own copy is a different crate to Rust, and passing its `PluginContext` to the harness doesn't compile.
+- **The SDK:** the harness reads plugin output with deckwatch-plugin-sdk v0.10.1 and re-exports it as `deckwatch_plugin_harness::deckwatch_plugin_sdk`. If your plugin pins the same tag, its `deckwatch_plugin_sdk` is the same crate. If it pins another, build test inputs from the re-export: your own copy is a different crate to Rust, and passing its `PluginContext` to the harness doesn't compile.
 
 ### Write a test
 
@@ -235,15 +234,6 @@ A missing `metadata` or `deprovision` export isn't a failure: the call succeeds 
 The rest of deckwatch: fetching plugins (URLs, git, uploads) and checking their `sha256`; ordering plugins by `provides` and `depends_on`; applying results to Deployments, CronJobs and Kubernetes objects; deleting `delete_kubernetes_resources`; status rows, Kubernetes Events and notifications; logs, spans and metrics, and the rate limit on logged events. The SDK's README describes what deckwatch does with each result field.
 
 Plugin log lines (`extism_pdk::info!` and the like) become `tracing` events with target `extism::pdk` in the test process, as they do in deckwatch. The harness installs no subscriber; to see them, install one in your test (for example `tracing-subscriber`).
-
-## Known differences from deckwatch v0.7.0
-
-Until the harness moves to deckwatch-plugin-sdk v0.10.1, two outputs that deckwatch accepts are rejected, because SDK v0.10.0 requires keys deckwatch defaults:
-
-- an event whose `object` leaves out `api_version`, `kind` or `name` is ignored as malformed;
-- metadata with an MCP tuning field without `description` can't be read, so the plugin loads with the default metadata.
-
-`tests/funnel.rs` has a test for each, ignored until then.
 
 ## Using it from a host
 

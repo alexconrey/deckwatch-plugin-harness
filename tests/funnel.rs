@@ -442,7 +442,6 @@ fn metadata_without_a_name_loads_with_defaults_and_skips_the_version_check() {
 
 /// deckwatch v0.7.0 defaults each field of an event's `object`.
 #[test]
-#[ignore = "SDK v0.10.0 requires the fields; passes with v0.10.1"]
 fn an_event_object_may_leave_out_fields() {
     let outcome = apply(Behavior::output(
         r#"{"events":[{"severity":"info","code":"fixture.job","message":"started",
@@ -463,7 +462,6 @@ fn an_event_object_may_leave_out_fields() {
 
 /// deckwatch v0.7.0 defaults an MCP tuning field's `description`.
 #[test]
-#[ignore = "SDK v0.10.0 requires the field; passes with v0.10.1"]
 fn a_tuning_field_may_leave_out_its_description() {
     let wasm = FixturePlugin::new()
         .export(
