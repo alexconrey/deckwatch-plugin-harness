@@ -8,8 +8,8 @@
 //! export, so calling it tests the optional-export path.
 
 use deckwatch_plugin_sdk::{
-    now, ConfigField, ConfigFieldType, EnvVarSpec, PluginContext, PluginMetadata, PluginResult,
-    ResourceProvisionRequest, ResourceProvisionResult,
+    include_skill, now, ConfigField, ConfigFieldType, EnvVarSpec, PluginContext, PluginMetadata,
+    PluginResult, ResourceProvisionRequest, ResourceProvisionResult,
 };
 use extism_pdk::{config, http, plugin_fn, Error, FnResult, HttpRequest, Json};
 
@@ -22,7 +22,7 @@ fn get(key: &str) -> Option<String> {
 
 /// `name` is `SELF_NAME`, or empty so the host uses the configured name.
 /// `min_deckwatch_version` is `MIN_DECKWATCH_VERSION`. `API_TOKEN` is a
-/// secret field.
+/// secret field. `skills` holds one skill, `fixture-check`.
 #[plugin_fn]
 pub fn metadata() -> FnResult<Json<PluginMetadata>> {
     Ok(Json(PluginMetadata {
@@ -35,6 +35,7 @@ pub fn metadata() -> FnResult<Json<PluginMetadata>> {
             ..Default::default()
         }],
         min_deckwatch_version: get("MIN_DECKWATCH_VERSION"),
+        skills: vec![include_skill!("skills/fixture-check")],
         ..Default::default()
     }))
 }

@@ -399,6 +399,24 @@ fn a_plugin_needing_a_newer_deckwatch_is_refused() {
     assert_eq!(newer.metadata().version, "2.0.0");
 }
 
+/// `skills` (SDK 0.10.2) come through `load` as the plugin returned them.
+/// deckwatch v0.7.0's own types drop the field, and it serves no skills.
+#[test]
+fn metadata_skills_come_through() {
+    let wasm = FixturePlugin::new()
+        .export(
+            "metadata",
+            Behavior::output(
+                r#"{"name":"vault","skills":[{"name":"vault-opt-in","files":[{"path":"SKILL.md","content":"---\nname: vault-opt-in\ndescription: d\n---\n"}]}]}"#,
+            ),
+        )
+        .wasm();
+    let plugin = Harness::new("vault", wasm).load();
+    assert!(plugin.load_outcome().events.is_empty());
+    assert_eq!(plugin.metadata().skills[0].name, "vault-opt-in");
+    assert_eq!(plugin.metadata().validate_skills(), Ok(()));
+}
+
 #[test]
 #[should_panic(expected = "deckwatch refused to load `future`")]
 fn calling_a_refused_plugin_panics() {

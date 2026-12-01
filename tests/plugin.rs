@@ -89,6 +89,16 @@ fn loading_reads_metadata_and_names_the_plugin_after_its_configuration() {
         plugin.metadata().config_schema[0].field_type,
         ConfigFieldType::Secret
     );
+    // Skills come through as the plugin returned them. deckwatch v0.7.0
+    // ignores them.
+    let skills: Vec<&str> = plugin
+        .metadata()
+        .skills
+        .iter()
+        .map(|s| s.name.as_str())
+        .collect();
+    assert_eq!(skills, ["fixture-check"]);
+    assert_eq!(plugin.metadata().validate_skills(), Ok(()));
 }
 
 #[test]
