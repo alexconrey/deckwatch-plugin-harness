@@ -1,6 +1,6 @@
 [package]
 name = "deckwatch-plugin-harness"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2021"
 # extism 1.41 builds on wasmtime 49, which needs Rust 1.96.
 rust-version = "1.96"
@@ -16,7 +16,7 @@ exclude = ["fixture"]
 [dependencies]
 # The plugin/host wire types: a tag whose types read plugin output exactly as
 # deckwatch's own copies do (CLAUDE.md rule 3).
-deckwatch-plugin-sdk = { git = "https://github.com/alexconrey/deckwatch-plugin-sdk", tag = "v0.10.1" }
+deckwatch-plugin-sdk = { git = "https://github.com/alexconrey/deckwatch-plugin-sdk", tag = "v0.10.2" }
 # The WebAssembly runtime deckwatch embeds. Keep on deckwatch's version: the
 # harness must trap, time out and do HTTP exactly as deckwatch does.
 extism = "~1.41"

@@ -80,7 +80,7 @@ jobs:
     name: Example plugin
     runs-on: ubuntu-latest
     env:
-      EXAMPLE_REF: b0477b45c79c61126c87228c33be19b8878e8e20
+      EXAMPLE_REF: 3b1a589b70724a8581cd88797081879293a1aba8
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
