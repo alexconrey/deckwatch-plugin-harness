@@ -4,9 +4,9 @@ All notable changes to this crate. The format follows [Keep a Changelog](https:/
 
 "Behaviour" means what the harness does with a plugin, which follows a deckwatch release; each section names the release.
 
-## [0.1.0] - Unreleased
+## [0.1.0] - 2026-12-01
 
-The first release: deckwatch v0.7.0's plugin runtime as a library, and a harness for testing plugins with it. Built on extism 1.41.0 (wasmtime 49.0.7), as deckwatch v0.7.0 is, and deckwatch-plugin-sdk v0.10.0.
+The first release: deckwatch v0.7.0's plugin runtime as a library, and a harness for testing plugins with it. Built on extism 1.41.0 (wasmtime 49.0.7), as deckwatch v0.7.0 is, and deckwatch-plugin-sdk v0.10.1, the first SDK release whose types read plugin output exactly as deckwatch's own copies do.
 
 ### Added
 
@@ -15,8 +15,6 @@ The first release: deckwatch v0.7.0's plugin runtime as a library, and a harness
 - `text`: deckwatch v0.7.0's URL redaction (`src/redact.rs`) and control-byte stripping (`src/log_sanitize.rs`).
 - `fixture`: deckwatch v0.7.0's WebAssembly-text fixture plugins (`src/plugin_fixture.rs`), with `FixturePlugin::spec` in place of `loaded`.
 - `testing`: `build_plugin` (the release wasm32 build plugins ship), `Harness` (a plugin's settings and its host), `TestPlugin` (calls, which panic for a plugin deckwatch refused), and `TestEnvironment` (variables, files and a clock, changeable between calls).
-- A re-export of deckwatch-plugin-sdk v0.10.0, for plugins on another SDK tag to build test inputs with.
+- A re-export of deckwatch-plugin-sdk v0.10.1, for plugins on another SDK tag to build test inputs with.
 
-### Known differences from deckwatch v0.7.0
-
-- SDK v0.10.0 requires `KubernetesObjectRef`'s three fields and `McpTuningField.description`, which deckwatch defaults. So the harness ignores an event whose `object` leaves one out, as malformed, and can't read metadata with a tuning field without `description`. deckwatch-plugin-sdk v0.10.1 fixes both; `tests/funnel.rs` has an ignored test for each until the harness moves to it.
+[0.1.0]: https://github.com/alexconrey/deckwatch-plugin-harness/releases/tag/v0.1.0

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Usage: release-notes.sh <tag>   (e.g. v0.10.0)
+# Usage: release-notes.sh <tag>   (e.g. v0.1.0)
 #
 # Checks that the tag can be released and prints its release notes:
 #   - the tag is v<version> and <version> equals Cargo.toml's package version;

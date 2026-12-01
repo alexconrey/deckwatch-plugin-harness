@@ -10,7 +10,7 @@ crate-type = ["cdylib"]
 
 [dependencies]
 # The SDK release the harness itself uses.
-deckwatch-plugin-sdk = { git = "https://github.com/alexconrey/deckwatch-plugin-sdk", tag = "v0.10.0" }
+deckwatch-plugin-sdk = { git = "https://github.com/alexconrey/deckwatch-plugin-sdk", tag = "v0.10.1" }
 extism-pdk = "1.4"
 
 # A workspace of its own: it builds only for wasm32, so it isn't part of the
