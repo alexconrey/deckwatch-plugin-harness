@@ -1,0 +1,11 @@
+# Pinned Rust toolchain for local builds and CI (ci.yml installs exactly what
+# this file pins, via `rustup toolchain install`). Kept on deckwatch's version.
+# The wasm32 target builds the fixture plugin the tests run.
+#
+# This is the development toolchain, not the minimum: `rust-version` in
+# Cargo.toml is the MSRV.
+[toolchain]
+channel = "1.99"
+components = ["clippy", "rustfmt"]
+targets = ["wasm32-unknown-unknown"]
+profile = "minimal"

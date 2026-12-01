@@ -1,0 +1,25 @@
+[package]
+name = "deckwatch-plugin-harness"
+version = "0.1.0"
+edition = "2021"
+# extism 1.41 builds on wasmtime 49, which needs Rust 1.96.
+rust-version = "1.96"
+description = "deckwatch's plugin runtime as a library: run a plugin's .wasm exactly the way deckwatch does, from deckwatch itself or from a plugin's tests"
+repository = "https://github.com/alexconrey/deckwatch-plugin-harness"
+license = "Apache-2.0"
+publish = false
+
+# The fixture plugin in fixture/ is a separate crate built for wasm32 by the
+# tests; it is not a member of this package.
+exclude = ["fixture"]
+
+[dependencies]
+# The plugin/host wire types. Keep on the tag deckwatch uses.
+deckwatch-plugin-sdk = { git = "https://github.com/alexconrey/deckwatch-plugin-sdk", tag = "v0.10.0" }
+# The WebAssembly runtime deckwatch embeds. Keep on deckwatch's version: the
+# harness must trap, time out and do HTTP exactly as deckwatch does.
+extism = "~1.41"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+# Field paths in "output can't be read" messages, as deckwatch reports them.
+serde_path_to_error = "0.1"

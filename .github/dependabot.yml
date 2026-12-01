@@ -1,0 +1,68 @@
+# Dependabot for deckwatch-plugin-harness.
+#
+# Dependabot alerts and security updates are enabled in the repository's
+# settings. Security updates ignore the schedule, cooldown and
+# open-pull-requests-limit below.
+version: 2
+
+updates:
+  # ── The harness (/): security updates only ───────────────────────────────
+  # Its Cargo.lock follows deckwatch's, not crates.io's: every package has the
+  # version deckwatch's lock has (CLAUDE.md rule 2), so routine version
+  # updates are off. A limit of 0 turns them off and leaves security updates
+  # on.
+  - package-ecosystem: cargo
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+    open-pull-requests-limit: 0
+    commit-message:
+      prefix: "chore(deps)"
+
+  # ── The fixture plugin (/fixture): routine updates, like any plugin ─────
+  - package-ecosystem: cargo
+    directory: /fixture
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+    # Wait a few days after a release before proposing it, to avoid yanked or
+    # compromised releases. Security updates bypass this.
+    cooldown:
+      default-days: 3
+      semver-major-days: 7
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: "chore(deps)"
+    ignore:
+      # The fixture uses the SDK tag the harness uses; move both together
+      # (CLAUDE.md rule 3).
+      - dependency-name: deckwatch-plugin-sdk
+    groups:
+      cargo-minor-patch:
+        update-types: [minor, patch]
+
+  # ── GitHub Actions (pinned by commit SHA with a version comment) ─────────
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+    # github-actions supports only default-days.
+    cooldown:
+      default-days: 3
+    commit-message:
+      prefix: "chore(ci)"
+    groups:
+      github-actions:
+        patterns: ["*"]
+
+# Not tracked on purpose:
+# - rust-toolchain: rust-toolchain.toml stays on deckwatch's Rust version;
+#   bump them together.
+# - EXAMPLE_REF in ci.yml (a commit of deckwatch-plugin-example), and the
+#   cargo-deny and cargo-semver-checks versions (install-action `tool:`
+#   inputs): Dependabot can't see them; bump them by hand.
