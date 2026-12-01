@@ -1,0 +1,193 @@
+name: CI
+
+on:
+  pull_request:
+  # Also run on every merge to main: two PRs that pass separately can still
+  # break main together.
+  push:
+    branches: [main]
+  # Weekly, so a new RustSec advisory fails cargo-deny without a code change.
+  schedule:
+    - cron: "0 6 * * 1"
+  # The release workflow runs the same checks on the tagged commit.
+  workflow_call:
+
+permissions:
+  contents: read
+
+# One run per PR at a time (a new push cancels the outdated run). Runs on main
+# are keyed by commit and never cancelled, so every merge gets a result.
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+# Every cargo command that resolves dependencies (all but fmt) uses --locked:
+# both Cargo.lock files are committed, and CI must fail rather than resolve
+# different versions. build_plugin passes --locked too.
+env:
+  CARGO_TERM_COLOR: always
+  # No debug info for the dev/test profile in CI: faster builds and a smaller
+  # cache.
+  CARGO_PROFILE_DEV_DEBUG: 0
+
+jobs:
+  check:
+    name: Check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # rust-toolchain.toml is the single source of truth. With no arguments,
+      # `rustup toolchain install` installs the channel, components and the
+      # wasm32 target it pins. Never use a floating `stable`.
+      - name: Install Rust toolchain from rust-toolchain.toml
+        run: |
+          rustup toolchain install --no-self-update
+          rustc --version --verbose
+          cargo --version
+
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: |
+            . -> target
+            fixture -> target
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+
+      - name: cargo fmt
+        run: |
+          cargo fmt --check
+          cargo fmt --check --manifest-path fixture/Cargo.toml
+
+      # --all-targets lints the tests too.
+      - name: cargo clippy (host)
+        run: cargo clippy --locked --all-targets -- -D warnings
+
+      - name: cargo clippy (fixture plugin, wasm32)
+        run: cargo clippy --locked --manifest-path fixture/Cargo.toml --target wasm32-unknown-unknown -- -D warnings
+
+      # tests/plugin.rs builds fixture/ for wasm32 with build_plugin.
+      - name: cargo test
+        run: cargo test --locked
+
+      - name: cargo doc
+        run: cargo doc --locked --no-deps
+        env:
+          RUSTDOCFLAGS: -D warnings
+
+  # The reference plugin, built from a pinned commit and called through the
+  # harness (tests/example_plugin.rs). Bump EXAMPLE_REF by hand.
+  example:
+    name: Example plugin
+    runs-on: ubuntu-latest
+    env:
+      EXAMPLE_REF: b0477b45c79c61126c87228c33be19b8878e8e20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: alexconrey/deckwatch-plugin-example
+          ref: ${{ env.EXAMPLE_REF }}
+          path: example
+          persist-credentials: false
+
+      # build_plugin builds in example/, so its own rust-toolchain.toml
+      # applies there; install both.
+      - name: Install Rust toolchains from rust-toolchain.toml
+        run: |
+          rustup toolchain install --no-self-update
+          (cd example && rustup toolchain install --no-self-update)
+
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          key: example
+          workspaces: |
+            . -> target
+            example -> target
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+
+      - name: cargo test (example plugin)
+        run: cargo test --locked --test example_plugin -- --include-ignored
+        env:
+          DECKWATCH_PLUGIN_EXAMPLE_DIR: ${{ github.workspace }}/example
+
+  # Advisories, bans, licenses and sources (deny.toml), for the harness and
+  # for the fixture plugin the tests compile.
+  deny:
+    name: cargo-deny
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install Rust toolchain from rust-toolchain.toml
+        run: rustup toolchain install --no-self-update
+
+      - uses: taiki-e/install-action@fe3acb53a98b62c772db35de75ce0e4595e7ca8c # v2.90.8
+        with:
+          tool: cargo-deny@0.22.1
+
+      - name: cargo deny (harness)
+        run: cargo deny --locked check
+
+      - name: cargo deny (fixture plugin)
+        run: cargo deny --locked --manifest-path fixture/Cargo.toml check
+
+  msrv:
+    name: MSRV
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # Reads rust-version from Cargo.toml so the job can't drift from it.
+      # `cargo +<version>` overrides rust-toolchain.toml.
+      - name: Install MSRV toolchain
+        run: |
+          msrv=$(sed -nE 's/^rust-version *= *"([^"]+)".*/\1/p' Cargo.toml)
+          if [ -z "$msrv" ]; then
+            echo "::error file=Cargo.toml::rust-version is not set"
+            exit 1
+          fi
+          echo "MSRV=$msrv" >> "$GITHUB_ENV"
+          rustup toolchain install "$msrv" --profile minimal --no-self-update
+
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          key: msrv
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+
+      # --locked also proves the committed Cargo.lock builds on the MSRV.
+      - name: cargo check (MSRV)
+        run: cargo +"$MSRV" check --locked --all-targets
+
+  # Fails if the public API breaks in a way the Cargo.toml version bump
+  # doesn't allow (within 0.x, a breaking change needs a minor bump). The
+  # baseline is the newest v* tag reachable from this commit; before the
+  # first release there is none, and the job only says so.
+  semver:
+    name: Semver
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # tags, for the baseline
+
+      - name: Install Rust toolchain from rust-toolchain.toml
+        run: rustup toolchain install --no-self-update
+
+      - uses: taiki-e/install-action@fe3acb53a98b62c772db35de75ce0e4595e7ca8c # v2.90.8
+        with:
+          tool: cargo-semver-checks@0.51.0
+
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          key: semver
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+
+      - name: cargo semver-checks
+        run: |
+          if ! baseline=$(git describe --tags --abbrev=0 --match 'v*' 2>/dev/null); then
+            echo "::notice::No v* tag yet, so there is no release to compare against."
+            exit 0
+          fi
+          echo "Baseline: $baseline; Cargo.toml version: $(sed -nE 's/^version *= *"([^"]+)".*/\1/p' Cargo.toml)"
+          cargo semver-checks check-release --baseline-rev "$baseline"

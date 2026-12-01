@@ -1,0 +1,18 @@
+[package]
+name = "harness-fixture"
+version = "1.0.0"
+edition = "2021"
+description = "The plugin the harness's tests build and call (tests/plugin.rs)"
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+# The SDK release the harness itself uses.
+deckwatch-plugin-sdk = { git = "https://github.com/alexconrey/deckwatch-plugin-sdk", tag = "v0.10.0" }
+extism-pdk = "1.4"
+
+# A workspace of its own: it builds only for wasm32, so it isn't part of the
+# harness package, and its Cargo.lock is fixture/Cargo.lock.
+[workspace]

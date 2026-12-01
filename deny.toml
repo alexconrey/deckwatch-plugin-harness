@@ -1,0 +1,51 @@
+# cargo-deny: `cargo deny check` runs all four checks. CI runs it on every PR
+# and on a schedule, so a new advisory fails the next run even without a
+# change here, for the harness and for the fixture plugin
+# (`--manifest-path fixture/Cargo.toml`, same config). Covers normal and build
+# dependencies (extism's build script pulls in cbindgen).
+
+[advisories]
+# RustSec advisories are errors, unmaintained crates too. Ignore one only
+# with its advisory id, a reason, and the version that fixes it.
+unmaintained = "all"
+yanked = "deny"
+ignore = []
+
+[licenses]
+# Permissive licenses. A crate that offers a choice (`A OR B`) passes when
+# any choice is allowed.
+allow = [
+    "Apache-2.0",
+    "Apache-2.0 WITH LLVM-exception",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "ISC",
+    "MIT",
+    "Unicode-3.0",
+    "Zlib",
+]
+confidence-threshold = 0.93
+# This repository's own crates are `publish = false`; their dependencies are
+# what's checked.
+private = { ignore = true }
+exceptions = [
+    # A build-time tool of extism's build script (C header generation); it
+    # isn't linked into anything.
+    { allow = ["MPL-2.0"], crate = "cbindgen" },
+    # Mozilla's root certificates, as data, for extism's HTTP client.
+    { allow = ["CDLA-Permissive-2.0"], crate = "webpki-roots" },
+]
+
+[bans]
+# wasmtime's tree has duplicate versions; they aren't worth gating on.
+multiple-versions = "allow"
+# A warning, not an error: cargo-deny counts a git dependency without a
+# `version` as a wildcard, and the SDK is pinned by tag alone, like every
+# plugin pins it.
+wildcards = "warn"
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"
+# The SDK is a git dependency, pinned by tag.
+allow-git = ["https://github.com/alexconrey/deckwatch-plugin-sdk"]
