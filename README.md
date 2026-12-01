@@ -7,7 +7,7 @@ deckwatch's plugin runtime as a library. deckwatch runs plugins: WebAssembly mod
 
 It doesn't mock deckwatch: [`src/runtime.rs`](src/runtime.rs), [`src/events.rs`](src/events.rs), [`src/text.rs`](src/text.rs) and [`src/fixture.rs`](src/fixture.rs) are deckwatch v0.7.0's `src/plugins.rs` call path, `src/plugin_events.rs`, `src/redact.rs` and `src/log_sanitize.rs`, and `src/plugin_fixture.rs`, with what deckwatch read from its process (environment, files, clock, version, encryption key, tracing span) passed in instead. [What it leaves out](#what-the-harness-leaves-out) is the rest of deckwatch: fetching, Kubernetes, status and telemetry.
 
-**Status:** 0.1.0 ([release notes](https://github.com/alexconrey/deckwatch-plugin-harness/releases/tag/v0.1.0)). Pin it by tag; it isn't on crates.io.
+**Status:** 0.1.1 ([release notes](https://github.com/alexconrey/deckwatch-plugin-harness/releases/tag/v0.1.1)). Pin it by tag; it isn't on crates.io.
 
 ## Contents
 
@@ -25,13 +25,13 @@ It doesn't mock deckwatch: [`src/runtime.rs`](src/runtime.rs), [`src/events.rs`]
 
 ```toml
 [dev-dependencies]
-deckwatch-plugin-harness = { git = "https://github.com/alexconrey/deckwatch-plugin-harness", tag = "v0.1.0" }
+deckwatch-plugin-harness = { git = "https://github.com/alexconrey/deckwatch-plugin-harness", tag = "v0.1.1" }
 ```
 
 - **Only as a dev-dependency.** The harness embeds wasmtime, so it adds about 300 crates to your `Cargo.lock` and to test build times. None of it reaches your plugin's `.wasm`.
 - **Tests run on the host**, not in wasm32. If your `.cargo/config.toml` makes `wasm32-unknown-unknown` the default target, as plugins usually do, run `cargo test --target <your host triple>`; `cargo test` alone fails to build the harness.
 - **Rust 1.96 or newer**, the harness's `rust-version` (wasmtime's).
-- **The SDK:** the harness reads plugin output with deckwatch-plugin-sdk v0.10.1 and re-exports it as `deckwatch_plugin_harness::deckwatch_plugin_sdk`. If your plugin pins the same tag, its `deckwatch_plugin_sdk` is the same crate. If it pins another, build test inputs from the re-export: your own copy is a different crate to Rust, and passing its `PluginContext` to the harness doesn't compile.
+- **The SDK:** the harness reads plugin output with deckwatch-plugin-sdk v0.10.2 and re-exports it as `deckwatch_plugin_harness::deckwatch_plugin_sdk`. If your plugin pins the same tag, its `deckwatch_plugin_sdk` is the same crate. If it pins another, build test inputs from the re-export: your own copy is a different crate to Rust, and passing its `PluginContext` to the harness doesn't compile.
 
 ### Write a test
 
@@ -74,7 +74,7 @@ fn apply_injects_the_greeting() {
 }
 ```
 
-[deckwatch-plugin-example](https://github.com/alexconrey/deckwatch-plugin-example) is tested this way in this repository's CI ([`tests/example_plugin.rs`](tests/example_plugin.rs)), including its webhook: a local HTTP server, an `allowed_hosts` entry, a secret token, a traceparent and a stopped clock.
+[deckwatch-plugin-example](https://github.com/alexconrey/deckwatch-plugin-example) is tested this way in this repository's CI ([`tests/example_plugin.rs`](tests/example_plugin.rs)), including its webhook (a local HTTP server, an `allowed_hosts` entry, a secret token, a traceparent and a stopped clock) and its Agent Skill.
 
 ### Building the plugin
 
@@ -182,6 +182,8 @@ This is deckwatch v0.7.0's behaviour, which the harness reproduces. The SDK's RE
 5. If `min_deckwatch_version` is newer than deckwatch, the plugin is refused, with a `plugin.load_failed` error: `the plugin requires deckwatch <min> or newer; this is <version>`. Each version is split on `.`, parts that aren't plain numbers are dropped, and the first three that remain are compared, missing ones counting as 0. So `v0.7.0` reads as `7.0.0`, and `0.7.0-rc.1` as `0.7.1`.
 
 `name` is the one field `PluginMetadata` requires: metadata without it can't be read, so the plugin loads with the defaults and its `min_deckwatch_version` is never checked.
+
+The metadata keeps the plugin's `skills` (Agent Skills, SDK 0.10.2) as it returned them, so a test can check them with `validate_skills()`. deckwatch v0.7.0's own types drop the field, and it serves no skills.
 
 ### Each call
 

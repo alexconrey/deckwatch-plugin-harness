@@ -423,7 +423,7 @@ dependencies = [
 
 [[package]]
 name = "deckwatch-plugin-harness"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "deckwatch-plugin-sdk",
  "extism",
@@ -434,8 +434,8 @@ dependencies = [
 
 [[package]]
 name = "deckwatch-plugin-sdk"
-version = "0.10.1"
-source = "git+https://github.com/alexconrey/deckwatch-plugin-sdk?tag=v0.10.1#4a2b8193f47989a7ddae7c931b56ca0641631736"
+version = "0.10.2"
+source = "git+https://github.com/alexconrey/deckwatch-plugin-sdk?tag=v0.10.2#5ca69903be2dcb804a5265bcb8379bd7b9690137"
 dependencies = [
  "serde",
  "serde_json",

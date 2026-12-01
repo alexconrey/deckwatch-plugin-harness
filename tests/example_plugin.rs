@@ -82,6 +82,20 @@ fn it_loads_on_deckwatch_0_7_0_and_is_refused_by_0_6_7() {
 
 #[test]
 #[ignore = "needs DECKWATCH_PLUGIN_EXAMPLE_DIR"]
+fn its_skill_comes_through_and_is_valid() {
+    let plugin = example().load();
+    let skills: Vec<&str> = plugin
+        .metadata()
+        .skills
+        .iter()
+        .map(|s| s.name.as_str())
+        .collect();
+    assert_eq!(skills, ["example-opt-in"]);
+    assert_eq!(plugin.metadata().validate_skills(), Ok(()));
+}
+
+#[test]
+#[ignore = "needs DECKWATCH_PLUGIN_EXAMPLE_DIR"]
 fn apply_leaves_deployments_that_did_not_opt_in_alone() {
     let outcome = example().load().apply(&deployment(false));
     let result = outcome.result.as_ref().unwrap();
